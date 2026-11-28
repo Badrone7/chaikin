@@ -25,6 +25,7 @@ fn window_conf() -> Conf {
         window_title: "Chaikin".to_owned(),
         window_width: 1000,
         window_height: 700,
+        window_resizable: false,
         high_dpi: true,
         sample_count: 4,
         ..Default::default()
