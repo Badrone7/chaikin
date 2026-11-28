@@ -57,10 +57,6 @@ impl Animation {
         self.step
     }
 
-    pub fn is_cycling(&self) -> bool {
-        self.frames.len() > 1
-    }
-
     pub fn curve(&self) -> &[Point] {
         &self.frames[self.step]
     }

@@ -96,7 +96,6 @@ fn no_animation_below_two_points() {
 fn two_point_animation_never_moves() {
     let input = zigzag(2);
     let mut animation = Animation::new(&input).unwrap();
-    assert!(!animation.is_cycling());
     for _ in 0..20 {
         animation.update(STEP_SECONDS);
         assert_eq!(animation.step(), 0);

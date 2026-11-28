@@ -1,75 +1,22 @@
-use chaikin::animation::{Animation, STEPS};
+use chaikin::animation::Animation;
 use chaikin::chaikin::Point;
 use macroquad::prelude::*;
 
 const POINT_RADIUS: f32 = 6.0;
 const LINE_WIDTH: f32 = 2.0;
-const FONT_SIZE: f32 = 22.0;
 
-#[derive(Default)]
-struct App {
-    control: Vec<Point>,
-    animation: Option<Animation>,
-    /// Enter was accepted; stays true while points are being added.
-    running: bool,
-    warn_empty: bool,
-}
+fn draw(control: &[Point], animation: Option<&Animation>) {
+    clear_background(BLACK);
 
-impl App {
-    fn add_point(&mut self, p: Point) {
-        self.control.push(p);
-        self.warn_empty = false;
-        if self.running {
-            self.animation = Animation::new(&self.control);
+    if let Some(animation) = animation {
+        for s in animation.curve().windows(2) {
+            draw_line(s[0].x, s[0].y, s[1].x, s[1].y, LINE_WIDTH, GREEN);
         }
     }
 
-    fn start(&mut self) {
-        if self.control.is_empty() {
-            self.warn_empty = true;
-            return;
-        }
-        // Pressing Enter again must not rewind a running animation.
-        if !self.running {
-            self.running = true;
-            self.animation = Animation::new(&self.control);
-        }
-    }
-
-    fn clear(&mut self) {
-        *self = Self::default();
-    }
-
-    fn status(&self) -> String {
-        if self.warn_empty {
-            return "Draw at least one point before pressing Enter".into();
-        }
-        if !self.running {
-            return "Left click: add point | Enter: start | C: clear | Esc: quit".into();
-        }
-        match &self.animation {
-            None => "One point: add more to draw a curve | C: clear | Esc: quit".into(),
-            Some(a) if !a.is_cycling() => "Two points: straight line | C: clear | Esc: quit".into(),
-            Some(a) => format!("Step {} / {STEPS} | C: clear | Esc: quit", a.step()),
-        }
-    }
-
-    fn draw(&self) {
-        clear_background(BLACK);
-
-        if let Some(animation) = &self.animation {
-            for s in animation.curve().windows(2) {
-                draw_line(s[0].x, s[0].y, s[1].x, s[1].y, LINE_WIDTH, GREEN);
-            }
-        }
-
-        for p in &self.control {
-            draw_circle(p.x, p.y, 2.0, WHITE);
-            draw_circle_lines(p.x, p.y, POINT_RADIUS, 1.5, WHITE);
-        }
-
-        let color = if self.warn_empty { YELLOW } else { LIGHTGRAY };
-        draw_text(self.status(), 12.0, 24.0, FONT_SIZE, color);
+    for p in control {
+        draw_circle(p.x, p.y, 2.0, WHITE);
+        draw_circle_lines(p.x, p.y, POINT_RADIUS, 1.5, WHITE);
     }
 }
 
@@ -86,27 +33,30 @@ fn window_conf() -> Conf {
 
 #[macroquad::main(window_conf)]
 async fn main() {
-    let mut app = App::default();
+    let mut control = Vec::new();
+    let mut animation: Option<Animation> = None;
 
     loop {
         if is_key_pressed(KeyCode::Escape) {
             break;
         }
-        if is_mouse_button_pressed(MouseButton::Left) {
-            let (x, y) = mouse_position();
-            app.add_point(Point::new(x, y));
-        }
-        if is_key_pressed(KeyCode::C) {
-            app.clear();
-        }
-        if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter) {
-            app.start();
-        }
-        if let Some(animation) = &mut app.animation {
-            animation.update(get_frame_time());
+
+        match &mut animation {
+            // No new points once a line is being drawn.
+            Some(animation) => animation.update(get_frame_time()),
+            None => {
+                if is_mouse_button_pressed(MouseButton::Left) {
+                    let (x, y) = mouse_position();
+                    control.push(Point::new(x, y));
+                }
+                // Stays `None` with fewer than 2 points.
+                if is_key_pressed(KeyCode::Enter) {
+                    animation = Animation::new(&control);
+                }
+            }
         }
 
-        app.draw();
+        draw(&control, animation.as_ref());
         next_frame().await;
     }
 }

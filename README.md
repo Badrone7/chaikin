@@ -62,23 +62,20 @@ cargo test
 |------------|---------------------|
 | Left click | Add a control point |
 | `Enter`    | Start the animation |
-| `C`        | Clear the canvas    |
 | `Escape`   | Quit                |
-
-The keypad `Enter` works too.
 
 ## Behaviour
 
-| Control points | After `Enter`                          |
-|----------------|----------------------------------------|
-| 0              | A reminder is shown, nothing else      |
-| 1              | Only the point is shown                |
-| 2              | A straight line, no animation          |
-| 3 or more      | Steps 0 to 7 play in a loop            |
+| Control points | After `Enter`                 |
+|----------------|-------------------------------|
+| 0              | Nothing happens               |
+| 1              | Only the point is shown       |
+| 2              | A straight line, no animation |
+| 3 or more      | Steps 0 to 7 play in a loop   |
 
 - Step 0 is the control polygon. Each step stays on screen for 0.7 seconds.
-- Clicking after `Enter` adds the point and restarts from step 0.
-- Pressing `Enter` again does not rewind a running animation.
+- With 0 or 1 points, drawing stays possible.
+- Once a line is drawn (2 or more points), no new points can be added.
 
 ## The algorithm
 
@@ -153,9 +150,9 @@ without opening a window.
 
 ### `src/main.rs`
 
-`App` holds the control points and the animation. Each frame, the main loop reads
-the input, advances the animation by the frame time, then draws the line, the
-control points and a status message.
+Each frame, the main loop either reads new points and `Enter`, or advances the
+running animation by the frame time. It then draws the line and the control
+points.
 
 ## Tests
 
