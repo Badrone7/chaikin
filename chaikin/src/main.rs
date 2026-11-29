@@ -2,7 +2,6 @@ use macroquad::prelude::*;
 
 mod chainkin;
 mod drawing;
-mod animation;
 mod point;
 
 use drawing::canvas::Canvas;
